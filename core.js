@@ -274,36 +274,42 @@ function renderDashboard(container) {
     <div class="grid-2">
       <div class="card">
         <div class="card-header"><div class="card-title">🔥 ${t('dash_top_menus')}</div></div>
+        <style>
+          .tm-row{display:grid;grid-template-columns:40px 1fr auto;gap:4px 14px;align-items:center;padding:14px;margin-bottom:10px;border-radius:14px;background:linear-gradient(135deg,var(--tm,#f97316)14,var(--bg) 60%);border:1px solid var(--border);border-left:4px solid var(--tm,#f97316);transition:transform .15s,box-shadow .15s;cursor:pointer}
+          .tm-row:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+          .tm-rank{grid-row:1/3;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,var(--tm),var(--tm)aa);box-shadow:0 3px 10px var(--tm)55}
+          .tm-name{font-weight:700;font-size:15px;line-height:1.3;word-break:break-word}
+          .tm-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 8px;border-radius:99px;margin-top:3px}
+          .tm-cost{text-align:right;grid-row:1/3;grid-column:3}
+          .tm-cost small{display:block;font-size:10px;color:var(--text-faint);letter-spacing:.04em;text-transform:uppercase}
+          .tm-cost b{font-size:20px;font-weight:800;color:var(--text)}
+          .tm-bar{grid-column:2;height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:6px}
+          .tm-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--tm),var(--tm)88)}
+          .tm-meta{grid-column:1/4;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+          .tm-chip{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text-muted);white-space:nowrap}
+          .tm-chip b{color:var(--text)}
+          @media(max-width:480px){.tm-row{grid-template-columns:34px 1fr;padding:12px}.tm-rank{width:34px;height:34px;font-size:15px}.tm-cost{grid-column:2;grid-row:auto;text-align:left;display:flex;align-items:baseline;gap:6px}.tm-cost small{display:inline}.tm-bar{grid-column:2}}
+        </style>
         <div class="top-menus-list">
           ${menusWithCost.slice(0, 5).map((m, i) => {
         const cat = cats.find(c => c.id === m.categoryId);
         const pct = ((m.cost / maxCost) * 100).toFixed(1);
         const rc = ['#f97316', '#f59e0b', '#22c55e', '#0ea5e9', '#8b5cf6'][i];
-
-        // Compute Gross Profit if selling price > 0
         const sellingPrice = m.sellingPrice || 0;
         const gpPct = sellingPrice > 0 ? (((sellingPrice - m.cost) / sellingPrice) * 100).toFixed(0) : 0;
-        const gpColor = gpPct >= 65 ? 'var(--success)' : gpPct >= 40 ? 'var(--warning)' : 'var(--danger)';
-
-        return `<div class="top-menu-item" style="padding:12px; border-bottom:1px solid var(--border-light); background:var(--bg); border-radius:var(--r-md); margin-bottom:8px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <div class="top-menu-rank" style="background:${rc}22;color:${rc}; margin:0;">${i + 1}</div>
-                  <div class="top-menu-name" style="margin:0;">${m.name} ${cat ? `<span class="badge badge-cat" style="background:${cat.color}22;color:${cat.color}; font-size:10px;">${cat.icon}</span>` : ''}</div>
-                </div>
-                <div style="text-align:right;">
-                   <div style="font-size:12px; color:var(--text-muted);">ต้นทุน: <span style="font-size:15px; font-weight:700; color:var(--text);">${formatPrice(m.cost)}</span></div>
-                </div>
+        const gpColor = gpPct >= 65 ? '#22c55e' : gpPct >= 40 ? '#f59e0b' : '#ef4444';
+        return `<div class="tm-row" style="--tm:${rc}" onclick="Router.navigate('recipes');setTimeout(()=>setRecipeMenu(${m.id}),80)" title="เปิดสูตรอาหาร">
+              <div class="tm-rank">${i + 1}</div>
+              <div style="min-width:0">
+                <div class="tm-name">${m.name}</div>
+                ${cat ? `<span class="tm-tag" style="background:${cat.color}22;color:${cat.color}">${cat.icon} ${cat.name}</span>` : ''}
               </div>
-              
-              <div class="top-menu-bar" style="margin-bottom:8px; height:6px;"><div class="top-menu-bar-fill" style="width:${pct}%; background:linear-gradient(90deg, ${rc}, ${rc}dd);"></div></div>
-              
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
-                 <div style="color:var(--text-muted); display:flex; align-items:center; gap:8px;">
-                   <span>ราคาขาย: <strong style="color:var(--primary);">${sellingPrice > 0 ? formatPrice(sellingPrice) : '-'}</strong></span>
-                   <span style="font-size:11px; color:var(--text-faint);">(ขั้นต่ำ ${formatPrice(m.cost / 0.3)})</span>
-                 </div>
-                 ${sellingPrice > 0 ? `<div style="color:${gpColor}; font-weight:600; font-size:12px; background:${gpColor}15; padding:2px 6px; border-radius:4px;">กำไร ${gpPct}%</div>` : ''}
+              <div class="tm-cost"><small>ต้นทุน</small><b>${formatPrice(m.cost)}</b></div>
+              <div class="tm-bar"><i style="width:${pct}%"></i></div>
+              <div class="tm-meta">
+                <span class="tm-chip">ราคาขาย <b style="color:var(--primary)">${sellingPrice > 0 ? formatPrice(sellingPrice) : '-'}</b></span>
+                <span class="tm-chip">ขั้นต่ำ <b>${formatPrice(m.cost / 0.3)}</b></span>
+                ${sellingPrice > 0 ? `<span class="tm-chip" style="color:${gpColor};border-color:${gpColor}55;background:${gpColor}18"><b style="color:${gpColor}">กำไร ${gpPct}%</b></span>` : ''}
               </div>
             </div>`;
       }).join('')}
