@@ -244,7 +244,7 @@ function renderDashboard(container) {
           ${adjList.map(m => `
             <div class="adj-item" onclick="Router.navigate('recipes');setTimeout(()=>setRecipeMenu(${m.id}),80)">
               <div style="min-width:0">
-                <div class="adj-name">${m.name}</div>
+                <div class="adj-name">${m.name} ${(() => { const c = cats.find(x => x.id === m.categoryId); return c ? `<span class="badge badge-cat" style="background:${c.color}22;color:${c.color};padding:2px 8px;font-size:11px;font-weight:600;margin-left:4px;white-space:nowrap">${c.icon || ''} ${c.name}</span>` : ''; })()}</div>
                 <div class="adj-sub">${t('cost_label')}: ${formatPrice(m.cost)} | ${t('menu_selling_price')}: ${formatPrice(m.sellingPrice || 0)}</div>
               </div>
               <div class="adj-sug">
