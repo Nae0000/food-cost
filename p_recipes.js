@@ -18,7 +18,8 @@ function renderRecipes(container) {
       document.getElementById('recipeRows').innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">${t('rec_select_first')}</div></div>`;
       return;
     }
-    const recipes = DB.getAll('recipes').filter(r => r.menuId === _recipeMenuId);
+    const recipes = sortRecipesList(DB.getAll('recipes').filter(r => r.menuId === _recipeMenuId));
+    bindRecipeDrag(document.getElementById('recipeRows'), () => _recipeMenuId, drawRows);
     const menu = DB.getById('menus', _recipeMenuId);
     const cost = DB.menuCost(_recipeMenuId);
     const gp = menu?.sellingPrice ? (_settings.calcMethod === 'markup' ? (menu.sellingPrice > 0 ? ((cost / menu.sellingPrice) * 100).toFixed(1) : 0) : (((menu.sellingPrice - cost) / menu.sellingPrice) * 100).toFixed(1)) : null;
@@ -46,7 +47,7 @@ function renderRecipes(container) {
       const price = DB.effectivePrice(ing);
       const line = price * r.quantity;
       const pct = cost > 0 ? ((line / cost) * 100).toFixed(1) : 0;
-      return `<tr>
+      return `<tr data-rid="${r.id}" draggable="true" style="cursor:grab" title="ลากเพื่อจัดลำดับ">
                 <td data-label="${t('rec_ingredient')}"><strong>${ing.name}</strong><br><small class="text-muted">${ing.group || ''}</small></td>
                 <td data-label="${t('rec_unit')}">${ing.recipeUnit || ing.buyUnit}</td>
                 <td data-label="${t('rec_qty')}" style="font-weight:600">${r.quantity}</td>

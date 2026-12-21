@@ -2,6 +2,64 @@
 // p_menus.js — Menu page (i18n + formatPrice + Tax)
 // ===================================================
 
+// ---- Recipe ingredient ordering (drag & drop) ----
+// Uses an optional `sortOrder` field on recipe rows; rows without it keep insertion order (placed last).
+function sortRecipesList(list) {
+  const idx = new Map(DB.getAll('recipes').map((x, i) => [x.id, i]));
+  return list.slice().sort((a, b) => {
+    const sa = typeof a.sortOrder === 'number' ? a.sortOrder : Infinity;
+    const sb = typeof b.sortOrder === 'number' ? b.sortOrder : Infinity;
+    if (sa === sb) return idx.get(a.id) - idx.get(b.id);
+    return sa < sb ? -1 : 1;
+  });
+}
+
+function bindRecipeDrag(host, getMenuId, redraw) {
+  if (!host || host._recipeDragBound) return;
+  host._recipeDragBound = true;
+  let dragId = null;
+  const rowOf = el => (el && el.closest ? el.closest('[data-rid]') : null);
+  host.addEventListener('dragstart', e => {
+    const row = rowOf(e.target); if (!row) return;
+    dragId = parseInt(row.dataset.rid);
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragId)); } catch (_) {}
+    setTimeout(() => row.style.opacity = '0.4', 0);
+  });
+  host.addEventListener('dragend', () => {
+    dragId = null;
+    host.querySelectorAll('[data-rid]').forEach(x => { x.style.opacity = ''; x.style.outline = ''; });
+  });
+  host.addEventListener('dragover', e => {
+    if (dragId === null) return;
+    const row = rowOf(e.target); if (!row) return;
+    e.preventDefault();
+    host.querySelectorAll('[data-rid]').forEach(x => x.style.outline = '');
+    if (parseInt(row.dataset.rid) !== dragId) row.style.outline = '2px dashed var(--primary)';
+  });
+  host.addEventListener('drop', e => {
+    if (dragId === null) return;
+    const row = rowOf(e.target); if (!row) return;
+    e.preventDefault();
+    const from = dragId, to = parseInt(row.dataset.rid);
+    dragId = null;
+    if (from !== to) {
+      const menuId = getMenuId();
+      const before = sortRecipesList(DB.getAll('recipes').filter(x => x.menuId === menuId)).map(x => x.id);
+      const fi = before.indexOf(from), ti0 = before.indexOf(to);
+      const order = before.filter(id => id !== from);
+      let ti = order.indexOf(to);
+      if (ti0 > fi) ti += 1;
+      order.splice(ti, 0, from);
+      order.forEach((id, i) => {
+        const rec = DB.getById('recipes', id);
+        if (rec && rec.sortOrder !== i) DB.update('recipes', id, { sortOrder: i });
+      });
+    }
+    redraw();
+  });
+}
+
 function getMenuSortMode() { return localStorage.getItem('fc_sort_menus') || 'custom'; }
 
 function sortMenusList(list, mode) {
@@ -386,17 +444,18 @@ window.openMenuModal = function (id = null) {
 
   function drawRecipeRows() {
     if (!m) return;
-    const recipes = DB.getAll('recipes').filter(r => r.menuId === m.id);
+    const recipes = sortRecipesList(DB.getAll('recipes').filter(r => r.menuId === m.id));
     cost = DB.menuCost(m.id);
     const tbody = document.getElementById('mRecipeBody');
     if (!tbody) return;
+    bindRecipeDrag(tbody, () => m.id, drawRecipeRows);
     tbody.innerHTML = recipes.map(r => {
       const ing = DB.getById('ingredients', r.ingredientId);
       if (!ing) return '';
       const price = DB.effectivePrice(ing);
       const line = price * r.quantity;
       const pct = cost > 0 ? ((line / cost) * 100).toFixed(1) : 0;
-      return `<div class="m-recipe-row">
+      return `<div class="m-recipe-row" data-rid="${r.id}" draggable="true" style="cursor:grab" title="ลากเพื่อจัดลำดับ">
         <div class="m-recipe-name"><strong>${ing.name}</strong><small class="text-muted">${ing.group || ''}</small></div>
         <div class="m-recipe-detail">
           <span class="m-recipe-qty" onclick="mEditQty(${r.id},'${ing.name.replace(/'/g, "\\'")}',${r.quantity})" title="กดเพื่อแก้ไข" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${r.quantity}</span>
