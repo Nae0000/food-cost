@@ -218,33 +218,42 @@ function renderDashboard(container) {
 
   let alertHtml = '';
   if (menusNeedingAdjustment.length > 0) {
+    const adjList = menusNeedingAdjustment.slice().sort((x, y) => (y.suggestedPrice - (y.sellingPrice || 0)) - (x.suggestedPrice - (x.sellingPrice || 0)));
     alertHtml = `
-      <div class="alert-box" style="background:var(--danger-light, #fee2e2); color:var(--danger, #ef4444); padding:16px; border-radius:var(--r-md); border-left:4px solid var(--danger, #ef4444); margin-bottom:20px; display:flex; align-items:flex-start; gap:12px;">
-        <div style="font-size:24px; line-height:1;">⚠️</div>
-        <div style="flex:1;">
-          <div style="font-weight:700; font-size:16px; margin-bottom:4px; color:#991b1b;">${t('dash_alert_price_adj')}</div>
-          <div style="font-size:13px; margin-bottom:12px; color:#991b1b;">${t('dash_alert_price_adj_desc').replace('{n}', menusNeedingAdjustment.length)}</div>
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            ${menusNeedingAdjustment.slice(0, 3).map(m => `
-              <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.7); padding:10px 14px; border-radius:6px;">
-                <div>
-                  <strong style="font-size:14px; color:var(--text);">${m.name}</strong>
-                  <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">
-                    ${t('cost_label')}: ${formatPrice(m.cost)} | ${t('menu_selling_price')}: ${formatPrice(m.sellingPrice || 0)}
-                  </div>
-                </div>
-                <div style="text-align:right;">
-                  <div style="font-size:11px; color:var(--text-muted);">${t('dash_alert_suggested')}</div>
-                  <strong style="color:var(--danger, #ef4444); font-size:15px;">${formatPrice(m.suggestedPrice)}</strong>
-                </div>
-              </div>
-            `).join('')}
+      <style>
+        .adj-alert{background:rgba(239,68,68,.10);border:1px solid rgba(239,68,68,.35);border-left:4px solid #ef4444;border-radius:var(--r-md);padding:14px;margin-bottom:20px;color:var(--text)}
+        .adj-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+        .adj-list{margin-top:12px;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;-webkit-overflow-scrolling:touch}
+        .adj-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg-card, rgba(255,255,255,.06));border:1px solid var(--border);padding:10px 12px;border-radius:8px;cursor:pointer}
+        .adj-item:hover{border-color:#ef4444}
+        .adj-name{font-weight:700;font-size:14px;word-break:break-word}
+        .adj-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+        .adj-sug{text-align:right;flex-shrink:0}
+        @media(max-width:520px){.adj-item{flex-direction:column;align-items:flex-start}.adj-sug{text-align:left;display:flex;gap:8px;align-items:baseline}}
+      </style>
+      <div class="adj-alert">
+        <div class="adj-head">
+          <span style="font-size:22px">⚠️</span>
+          <div style="flex:1;min-width:180px">
+            <div style="font-weight:700;font-size:16px">${t('dash_alert_price_adj')}</div>
+            <div style="font-size:12px;color:var(--text-muted)">${t('dash_alert_price_adj_desc').replace('{n}', menusNeedingAdjustment.length)}</div>
           </div>
-          ${menusNeedingAdjustment.length > 3 ? `<div style="font-size:12px; color:#991b1b; margin-top:10px; font-weight:600;">+ ${menusNeedingAdjustment.length - 3} เมนูอื่นๆ</div>` : ''}
-          <button class="btn btn-sm" style="margin-top:14px; background:var(--danger, #ef4444); color:white; border:none; font-weight:bold; padding:8px 16px; box-shadow:0 2px 4px rgba(239, 68, 68, 0.3);" onclick="Router.navigate('menus')">
-            👉 ${t('dash_alert_btn')}
-          </button>
+          <button class="btn btn-sm" style="background:#ef4444;color:#fff;border:none;font-weight:700" onclick="Router.navigate('menus')">👉 ${t('dash_alert_btn')}</button>
         </div>
+        <div class="adj-list">
+          ${adjList.map(m => `
+            <div class="adj-item" onclick="Router.navigate('recipes');setTimeout(()=>setRecipeMenu(${m.id}),80)">
+              <div style="min-width:0">
+                <div class="adj-name">${m.name}</div>
+                <div class="adj-sub">${t('cost_label')}: ${formatPrice(m.cost)} | ${t('menu_selling_price')}: ${formatPrice(m.sellingPrice || 0)}</div>
+              </div>
+              <div class="adj-sug">
+                <div style="font-size:11px;color:var(--text-muted)">${t('dash_alert_suggested')}</div>
+                <strong style="color:#ef4444;font-size:15px">${formatPrice(m.suggestedPrice)}</strong>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div style="font-size:11px;color:var(--text-faint);margin-top:8px">เลื่อนดูได้ทั้งหมด ${menusNeedingAdjustment.length} เมนู · เรียงจากส่วนต่างราคามากสุด · กดที่เมนูเพื่อเปิดสูตร</div>
       </div>
     `;
   }
