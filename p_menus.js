@@ -2,6 +2,36 @@
 // p_menus.js — Menu page (i18n + formatPrice + Tax)
 // ===================================================
 
+function getMenuSortMode() { return localStorage.getItem('fc_sort_menus') || 'custom'; }
+
+function sortMenusList(list, mode) {
+  const arr = list.slice();
+  const idx = new Map(DB.getAll('menus').map((m, i) => [m.id, i]));
+  const byOrig = (a, b) => (idx.get(a.id) ?? 0) - (idx.get(b.id) ?? 0);
+  const gpOf = m => {
+    if (!m.sellingPrice) return -Infinity;
+    const c = DB.menuCost(m.id);
+    return (m.sellingPrice - c) / m.sellingPrice;
+  };
+  const num = (fn, dir) => (a, b) => (dir * (fn(a) - fn(b))) || byOrig(a, b);
+  switch (mode) {
+    case 'name': return arr.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'th') || byOrig(a, b));
+    case 'cost_asc': return arr.sort(num(m => DB.menuCost(m.id), 1));
+    case 'cost_desc': return arr.sort(num(m => DB.menuCost(m.id), -1));
+    case 'price_asc': return arr.sort(num(m => m.sellingPrice || 0, 1));
+    case 'price_desc': return arr.sort(num(m => m.sellingPrice || 0, -1));
+    case 'gp_asc': return arr.sort(num(gpOf, 1));
+    case 'gp_desc': return arr.sort(num(gpOf, -1));
+    default: // custom: menus never ordered keep original order and go after ordered ones
+      return arr.sort((a, b) => {
+        const sa = typeof a.sortOrder === 'number' ? a.sortOrder : Infinity;
+        const sb = typeof b.sortOrder === 'number' ? b.sortOrder : Infinity;
+        if (sa === sb) return byOrig(a, b);
+        return sa < sb ? -1 : 1;
+      });
+  }
+}
+
 function renderMenus(container) {
   let filterCatId = 0, search = '';
   // State for bulk selection
@@ -46,6 +76,9 @@ function renderMenus(container) {
 
     if (filterCatId) menus = menus.filter(m => m.categoryId === filterCatId);
     if (search) menus = menus.filter(m => m.name.includes(search));
+    const sortMode = getMenuSortMode();
+    menus = sortMenusList(menus, sortMode);
+    const canDrag = sortMode === 'custom';
 
     const gridEl = document.getElementById('menuGrid');
     gridEl.className = viewMode === 'grid' ? 'grid-3' : 'list-container';
@@ -65,7 +98,7 @@ function renderMenus(container) {
       const gpLabel = _settings.calcMethod === 'markup' ? 'Cost' : 'Margin';
 
       if (viewMode === 'list') {
-        return `<div class="menu-list-row ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" style="position:relative; padding-left:45px">
+        return `<div class="menu-list-row ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" data-mid="${m.id}" ${canDrag ? 'draggable="true"' : ''} style="position:relative; padding-left:45px;${canDrag ? 'cursor:grab' : ''}">
           <div style="position:absolute;left:14px;top:50%;transform:translateY(-50%)">
              <input type="checkbox" class="form-checkbox" id="mcb-${m.id}" ${selectedMenus.has(m.id) ? 'checked' : ''} onchange="toggleSelectMenu(${m.id},this.checked)" />
           </div>
@@ -110,7 +143,7 @@ function renderMenus(container) {
         </div>`;
       }
 
-      return `<div class="card ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" style="position:relative; transition: all 0.2s;" onmouseenter="this.style.transform='translateY(-3px)'" onmouseleave="this.style.transform=''">
+      return `<div class="card ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" data-mid="${m.id}" ${canDrag ? 'draggable="true"' : ''} style="position:relative; transition: all 0.2s;${canDrag ? 'cursor:grab' : ''}" onmouseenter="this.style.transform='translateY(-3px)'" onmouseleave="this.style.transform=''">
         <div style="position:absolute;top:14px;left:14px;z-index:10">
            <input type="checkbox" class="form-checkbox" id="mcb-${m.id}" ${selectedMenus.has(m.id) ? 'checked' : ''} onchange="toggleSelectMenu(${m.id},this.checked)" />
         </div>
@@ -200,6 +233,9 @@ function renderMenus(container) {
         ${cats.map(c => `<button class="filter-tab" onclick="menuFilterCat(${c.id},this)">${c.icon} ${c.name}</button>`).join('')}
         <button class="btn btn-sm btn-ghost" style="padding:4px 12px;font-size:12px;margin-left:auto;border:1px dashed var(--border);color:var(--text-muted);white-space:nowrap" onclick="openTagManagerModal()">⚙️ จัดการ Tag</button>
       </div>
+      <select class="form-select" id="menuSortSelect" style="width:auto;min-height:38px;padding:4px 10px;font-size:13px" onchange="menuChangeSort(this.value)" title="จัดอันดับการแสดง">
+        ${[['custom','↕️ เรียงเอง (ลากวาง)'],['name','ชื่อ ก-ฮ'],['cost_desc','ต้นทุน มาก→น้อย'],['cost_asc','ต้นทุน น้อย→มาก'],['price_desc','ราคาขาย มาก→น้อย'],['price_asc','ราคาขาย น้อย→มาก'],['gp_desc','GP มาก→น้อย'],['gp_asc','GP น้อย→มาก']].map(([v, l]) => `<option value="${v}" ${getMenuSortMode() === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
       <div class="search-wrap" style="max-width:240px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input class="search-input" placeholder="${t('menu_search')}" oninput="menuSearch(this.value)" />
@@ -209,6 +245,56 @@ function renderMenus(container) {
 
   window.menuFilterCat = (cid, btn) => { filterCatId = cid; search = ''; selectedMenus.clear(); document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); draw(); };
   window.menuSearch = (v) => { search = v; draw(); };
+  window.menuChangeSort = (v) => { localStorage.setItem('fc_sort_menus', v); draw(); };
+
+  // Drag & drop reorder (custom mode). Only writes the new `sortOrder` field;
+  // no existing menu data is changed or removed.
+  const gridHost = document.getElementById('menuGrid');
+  let dragId = null;
+  const cardOf = (el) => el && el.closest ? el.closest('[data-mid]') : null;
+  gridHost.addEventListener('dragstart', e => {
+    const c = cardOf(e.target);
+    if (!c || getMenuSortMode() !== 'custom') return;
+    dragId = parseInt(c.dataset.mid);
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragId)); } catch (_) {}
+    setTimeout(() => c.style.opacity = '0.4', 0);
+  });
+  gridHost.addEventListener('dragend', () => {
+    dragId = null;
+    gridHost.querySelectorAll('[data-mid]').forEach(c => { c.style.opacity = ''; c.style.outline = ''; });
+  });
+  gridHost.addEventListener('dragover', e => {
+    if (dragId === null) return;
+    const c = cardOf(e.target);
+    if (!c) return;
+    e.preventDefault();
+    gridHost.querySelectorAll('[data-mid]').forEach(x => x.style.outline = '');
+    if (parseInt(c.dataset.mid) !== dragId) c.style.outline = '2px dashed var(--primary)';
+  });
+  gridHost.addEventListener('drop', e => {
+    if (dragId === null) return;
+    const c = cardOf(e.target);
+    if (!c) return;
+    e.preventDefault();
+    const targetId = parseInt(c.dataset.mid);
+    const from = dragId;
+    dragId = null;
+    if (from === targetId) { draw(); return; }
+    const order = sortMenusList(DB.getAll('menus'), 'custom').map(m => m.id);
+    const fi = order.indexOf(from);
+    order.splice(fi, 1);
+    let ti = order.indexOf(targetId);
+    // dragging forward -> land after target, backward -> before target
+    const origTi = sortMenusList(DB.getAll('menus'), 'custom').findIndex(m => m.id === targetId);
+    if (origTi > fi) ti += 1;
+    order.splice(ti, 0, from);
+    order.forEach((id, idx) => {
+      const m = DB.getById('menus', id);
+      if (m && m.sortOrder !== idx) DB.update('menus', id, { sortOrder: idx });
+    });
+    draw();
+  });
 
   window.bulkChangeCat = () => {
     if (selectedMenus.size === 0) return;
