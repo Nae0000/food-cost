@@ -32,8 +32,12 @@ function sortMenusList(list, mode) {
   }
 }
 
+// Persist filter/search across re-renders (Firestore snapshots call Router.render())
+let _menuFilterCatId = 0, _menuSearch = '';
+
 function renderMenus(container) {
-  let filterCatId = 0, search = '';
+  let filterCatId = _menuFilterCatId, search = _menuSearch;
+  if (filterCatId && !DB.getAll('categories').some(c => c.id === filterCatId)) filterCatId = _menuFilterCatId = 0;
   // State for bulk selection
   const selectedMenus = new Set();
 
@@ -229,8 +233,8 @@ function renderMenus(container) {
         <input type="checkbox" class="form-checkbox" onchange="menuSelectAll(this.checked)" title="Select All" />
       </div>
       <div class="filter-tabs" style="margin-bottom:0;flex:1">
-        <button class="filter-tab active" onclick="menuFilterCat(0,this)">${t('menu_all')}</button>
-        ${cats.map(c => `<button class="filter-tab" onclick="menuFilterCat(${c.id},this)">${c.icon} ${c.name}</button>`).join('')}
+        <button class="filter-tab ${!filterCatId ? 'active' : ''}" onclick="menuFilterCat(0,this)">${t('menu_all')}</button>
+        ${cats.map(c => `<button class="filter-tab ${filterCatId === c.id ? 'active' : ''}" onclick="menuFilterCat(${c.id},this)">${c.icon} ${c.name}</button>`).join('')}
         <button class="btn btn-sm btn-ghost" style="padding:4px 12px;font-size:12px;margin-left:auto;border:1px dashed var(--border);color:var(--text-muted);white-space:nowrap" onclick="openTagManagerModal()">⚙️ จัดการ Tag</button>
       </div>
       <select class="form-select" id="menuSortSelect" style="width:auto;min-height:38px;padding:4px 10px;font-size:13px" onchange="menuChangeSort(this.value)" title="จัดอันดับการแสดง">
@@ -238,13 +242,13 @@ function renderMenus(container) {
       </select>
       <div class="search-wrap" style="max-width:240px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input class="search-input" placeholder="${t('menu_search')}" oninput="menuSearch(this.value)" />
+        <input class="search-input" placeholder="${t('menu_search')}" value="${search.replace(/"/g, '&quot;')}" oninput="menuSearch(this.value)" />
       </div>
     </div>
     <div id="menuGrid" class="${viewMode === 'grid' ? 'grid-3' : 'list-container'}"></div>`;
 
-  window.menuFilterCat = (cid, btn) => { filterCatId = cid; search = ''; selectedMenus.clear(); document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); draw(); };
-  window.menuSearch = (v) => { search = v; draw(); };
+  window.menuFilterCat = (cid, btn) => { filterCatId = _menuFilterCatId = cid; search = _menuSearch = ''; selectedMenus.clear(); document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); draw(); };
+  window.menuSearch = (v) => { search = _menuSearch = v; draw(); };
   window.menuChangeSort = (v) => { localStorage.setItem('fc_sort_menus', v); draw(); };
 
   // Drag & drop reorder (custom mode). Only writes the new `sortOrder` field;
