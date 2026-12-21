@@ -375,6 +375,13 @@ function renderMenus(container) {
   const gridHost = document.getElementById('menuGrid');
   let dragId = null;
   const cardOf = (el) => el && el.closest ? el.closest('[data-mid]') : null;
+  gridHost.addEventListener('dblclick', e => {
+    if (e.target.closest('button, input, a, select, label')) return;
+    const card = e.target.closest('[data-mid]');
+    if (!card) return;
+    if (window.getSelection) window.getSelection().removeAllRanges();
+    openMenuModal(parseInt(card.dataset.mid));
+  });
   gridHost.addEventListener('dragstart', e => {
     const c = cardOf(e.target);
     if (!c || getMenuSortMode() !== 'custom') return;
