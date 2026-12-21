@@ -324,7 +324,7 @@ function renderDashboard(container) {
             ${ings.slice(0, 8).map(i => {
         const px = DB.effectivePrice(i);
         const bc = i.priceMode === 'webhook' ? 'badge-webhook' : i.priceMode === 'custom' ? 'badge-custom' : 'badge-manual';
-        return `<tr><td><strong>${i.name}</strong><br><small class="text-muted">${i.group}</small></td>
+        return `<tr ondblclick="openIngredientWithBack(${i.id}, 'ไปหน้าภาพรวม')" style="cursor:pointer" title="ดับเบิลคลิกเพื่อดู/แก้ไขวัตถุดิบ"><td><strong>${i.name}</strong><br><small class="text-muted">${i.group}</small></td>
                 <td class="text-muted">${i.recipeUnit || i.buyUnit}</td>
                 <td><span class="badge ${bc}">${i.priceMode}</span></td>
                 <td class="fw-bold text-primary">${formatPrice(px)}</td></tr>`;
