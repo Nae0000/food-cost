@@ -31,6 +31,7 @@ function renderRecipes(container) {
           <div class="cost-summary-value">${formatPrice(cost)}</div>
           ${gp ? `<div class="cost-summary-margin">${t('rec_selling')} ${formatPrice(menu.sellingPrice)} &nbsp;|&nbsp; ${gpLabel} ${gp}%</div>` : ''}
         </div>
+        <button class="btn btn-ghost btn-sm" onclick="toggleMenuFlag2(${menu.id})" title="ไฮไลท์เมนูนี้" style="font-size:15px;color:${menu.flagged ? '#facc15' : 'var(--text-muted)'}">${menu.flagged ? '★ ไฮไลท์แล้ว' : '☆ ไฮไลท์เมนู'}</button>
         <span style="font-size:56px;opacity:0.25">🍳</span>
       </div>`;
     document.getElementById('recipeRows').innerHTML = `
@@ -47,7 +48,7 @@ function renderRecipes(container) {
       const price = DB.effectivePrice(ing);
       const line = price * r.quantity;
       const pct = cost > 0 ? ((line / cost) * 100).toFixed(1) : 0;
-      return `<tr data-rid="${r.id}" draggable="true" style="cursor:grab" title="ลากเพื่อจัดลำดับ">
+      return `<tr data-rid="${r.id}" draggable="true" style="cursor:grab;${r.flagged ? 'outline:2px solid #facc15;outline-offset:-2px;background:rgba(250,204,21,.10);' : ''}" title="ลากเพื่อจัดลำดับ">
                 <td data-label="${t('rec_ingredient')}"><strong>${ing.name}</strong><br><small class="text-muted">${ing.group || ''}</small></td>
                 <td data-label="${t('rec_unit')}">${ing.recipeUnit || ing.buyUnit}</td>
                 <td data-label="${t('rec_qty')}" style="font-weight:600">${r.quantity}</td>
@@ -58,6 +59,7 @@ function renderRecipes(container) {
                 </td>
                 <td>
                   <div class="td-actions">
+                    <button class="btn btn-icon btn-ghost btn-sm" onclick="toggleRecipeFlag(${r.id})" title="ไฮไลท์" style="color:${r.flagged ? '#facc15' : 'var(--text-faint)'}">${r.flagged ? '★' : '☆'}</button>
                     <button class="btn btn-ghost btn-icon btn-sm" onclick="editRecipeQty(${r.id},'${ing.name}',${r.quantity})">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
@@ -182,7 +184,7 @@ function renderRecipes(container) {
             ${menus.map(m => {
     const cat = cats.find(c => c.id === m.categoryId);
     return `<div class="dropdown-item" data-id="${m.id}" data-name="${m.name.toLowerCase()}" onclick="selectMenu(${m.id}, '${m.name.replace(/'/g, "\\'")}')" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border-light); font-size:14px;">
-                  <div style="font-weight:600;">${cat ? cat.icon : ''} ${m.name}</div>
+                  <div style="font-weight:600;">${m.flagged ? '<span style="color:#facc15">★</span> ' : ''}${cat ? cat.icon : ''} ${m.name}</div>
                </div>`;
   }).join('')}
           </div>
@@ -243,6 +245,8 @@ function renderRecipes(container) {
     changeRecipeMenu(id); // trigger the actual change logic
   };
 
+  window.toggleRecipeFlag = (rid) => { const r = DB.getById('recipes', rid); if (r) { DB.update('recipes', rid, { flagged: !r.flagged }); drawRows(); } };
+  window.toggleMenuFlag2 = (mid) => { const m = DB.getById('menus', mid); if (m) { DB.update('menus', mid, { flagged: !m.flagged }); const sid = _recipeMenuId; Router.render(); setTimeout(() => setRecipeMenu(sid), 60); } };
   window.changeRecipeMenu = (v) => { _recipeMenuId = v ? parseInt(v) : null; drawRows(); };
   _drawRowsFn = drawRows; // expose for use in global action handlers
   if (_recipeMenuId) {
