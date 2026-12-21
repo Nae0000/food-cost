@@ -68,7 +68,12 @@ window.openSubRecipeModal = function (ingredientId) {
     window.addSubComponent = () => {
         const selEl = document.getElementById('subAddSel');
         const qtyEl = document.getElementById('subAddQty');
-        const ingId = parseInt(selEl.value);
+        const typed = selEl.value.trim();
+        const hit = allIngs.find(i => (i.name + ' (' + (i.recipeUnit || i.buyUnit) + ')') === typed)
+            || allIngs.find(i => i.name === typed)
+            || (allIngs.filter(i => i.name.toLowerCase().includes(typed.toLowerCase())).length === 1 ? allIngs.find(i => i.name.toLowerCase().includes(typed.toLowerCase())) : null);
+        const ingId = hit ? hit.id : 0;
+        if (typed && !ingId) { Toast.show('ไม่พบวัตถุดิบ หรือพบหลายรายการ กรุณาเลือกจากรายการ', 'warning'); return; }
         const qty = parseFloat(qtyEl.value);
 
         if (!ingId) return;
@@ -102,10 +107,10 @@ window.openSubRecipeModal = function (ingredientId) {
       <div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap">
         <div class="form-group flex-1" style="margin-bottom:0;min-width:140px">
           <label class="form-label">${t('sub_add_ing')}</label>
-          <select class="form-select" id="subAddSel">
-            <option value="">-- ${t('sub_add_ing')} --</option>
-            ${allIngs.map(i => `<option value="${i.id}">${i.name} (${i.recipeUnit || i.buyUnit})</option>`).join('')}
-          </select>
+          <input class="form-input" id="subAddSel" list="subAddList" autocomplete="off" placeholder="พิมพ์ค้นหาวัตถุดิบ..." />
+          <datalist id="subAddList">
+            ${allIngs.map(i => `<option value="${(i.name + ' (' + (i.recipeUnit || i.buyUnit) + ')').replace(/"/g, '&quot;')}"></option>`).join('')}
+          </datalist>
         </div>
         <div class="form-group" style="width:100px;margin-bottom:0">
           <label class="form-label">${t('rec_qty')}</label>
