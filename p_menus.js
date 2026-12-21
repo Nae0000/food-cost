@@ -517,13 +517,28 @@ window.openMenuModal = function (id = null) {
     const tbody = document.getElementById('mRecipeBody');
     if (!tbody) return;
     bindRecipeDrag(tbody, () => m.id, drawRecipeRows);
+    if (!tbody._dblBound) {
+      tbody._dblBound = true;
+      tbody.addEventListener('dblclick', e => {
+        if (e.target.closest('button')) return;
+        const row = e.target.closest('[data-rid]');
+        if (!row) return;
+        const rec = DB.getById('recipes', parseInt(row.dataset.rid));
+        if (!rec) return;
+        if (window.getSelection) window.getSelection().removeAllRanges();
+        const mid = m.id, origClose = Modal.close;
+        // after the ingredient modal closes, come back to this menu
+        Modal.close = function () { Modal.close = origClose; origClose.call(Modal); setTimeout(() => openMenuModal(mid), 60); };
+        openIngredientModal(rec.ingredientId);
+      });
+    }
     tbody.innerHTML = recipes.map(r => {
       const ing = DB.getById('ingredients', r.ingredientId);
       if (!ing) return '';
       const price = DB.effectivePrice(ing);
       const line = price * r.quantity;
       const pct = cost > 0 ? ((line / cost) * 100).toFixed(1) : 0;
-      return `<div class="m-recipe-row" data-rid="${r.id}" draggable="true" style="cursor:grab" title="ลากเพื่อจัดลำดับ">
+      return `<div class="m-recipe-row" data-rid="${r.id}" draggable="true" style="cursor:grab" title="ดับเบิลคลิกเพื่อแก้ไขวัตถุดิบ · ลากเพื่อจัดลำดับ">
         <div class="m-recipe-name"><strong>${ing.name}</strong><small class="text-muted">${ing.group || ''}</small></div>
         <div class="m-recipe-detail">
           <span class="m-recipe-qty" onclick="mEditQty(${r.id},'${ing.name.replace(/'/g, "\\'")}',${r.quantity})" title="กดเพื่อแก้ไข" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${r.quantity}</span>
