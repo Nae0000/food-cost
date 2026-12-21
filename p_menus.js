@@ -349,11 +349,12 @@ function renderMenus(container) {
       <div style="display:flex;align-items:center;gap:8px;margin-right:8px;background:var(--bg);padding:6px 10px;border-radius:var(--r-md)">
         <input type="checkbox" class="form-checkbox" onchange="menuSelectAll(this.checked)" title="Select All" />
       </div>
-      <div class="filter-tabs" style="margin-bottom:0;flex:1">
+      <style>#menuTabsRow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:6px}#menuTabsRow .filter-tab,#menuTabsRow .btn{flex-shrink:0;white-space:nowrap}</style>
+      <div id="menuTabsRow" class="filter-tabs" style="margin-bottom:0;flex:1 1 280px;min-width:0">
         <button class="filter-tab ${!filterCatId ? 'active' : ''}" onclick="menuFilterCat(0,this)">${t('menu_all')}</button>
         <button class="filter-tab ${filterCatId === -1 ? 'active' : ''}" onclick="menuFilterCat(-1,this)">★ ไฮไลท์ (${DB.getAll('menus').filter(m => m.flagged).length})</button>
         ${cats.map(c => `<button class="filter-tab ${filterCatId === c.id ? 'active' : ''}" onclick="menuFilterCat(${c.id},this)">${c.icon} ${c.name}</button>`).join('')}
-        <button class="btn btn-sm btn-ghost" style="padding:4px 12px;font-size:12px;margin-left:auto;border:1px dashed var(--border);color:var(--text-muted);white-space:nowrap" onclick="openTagManagerModal()">⚙️ จัดการ Tag</button>
+        <button class="btn btn-sm btn-ghost" style="padding:4px 12px;font-size:12px;border:1px dashed var(--border);color:var(--text-muted);white-space:nowrap" onclick="openTagManagerModal()">⚙️ จัดการ Tag</button>
       </div>
       <select class="form-select" id="menuSortSelect" style="width:auto;min-height:38px;padding:4px 10px;font-size:13px" onchange="menuChangeSort(this.value)" title="จัดอันดับการแสดง">
         ${[['custom','↕️ เรียงเอง (ลากวาง)'],['name','ชื่อ ก-ฮ'],['cost_desc','ต้นทุน มาก→น้อย'],['cost_asc','ต้นทุน น้อย→มาก'],['price_desc','ราคาขาย มาก→น้อย'],['price_asc','ราคาขาย น้อย→มาก'],['gp_desc','GP มาก→น้อย'],['gp_asc','GP น้อย→มาก']].map(([v, l]) => `<option value="${v}" ${getMenuSortMode() === v ? 'selected' : ''}>${l}</option>`).join('')}
