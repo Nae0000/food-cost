@@ -152,7 +152,7 @@ let _menuFilterCatId = 0, _menuSearch = '';
 
 function renderMenus(container) {
   let filterCatId = _menuFilterCatId, search = _menuSearch;
-  if (filterCatId && !DB.getAll('categories').some(c => c.id === filterCatId)) filterCatId = _menuFilterCatId = 0;
+  if (filterCatId > 0 && !DB.getAll('categories').some(c => c.id === filterCatId)) filterCatId = _menuFilterCatId = 0;
   // State for bulk selection
   const selectedMenus = new Set();
 
@@ -178,7 +178,7 @@ function renderMenus(container) {
   window.menuSelectAll = (checked) => {
     const menus = DB.getAll('menus');
     let mList = menus;
-    if (filterCatId) mList = mList.filter(m => m.categoryId === filterCatId);
+    if (filterCatId === -1) mList = mList.filter(m => m.flagged); else if (filterCatId) mList = mList.filter(m => m.categoryId === filterCatId);
     if (search) mList = mList.filter(m => m.name.includes(search));
 
     mList.forEach(m => {
@@ -193,7 +193,7 @@ function renderMenus(container) {
     let menus = DB.getAll('menus');
     const viewMode = localStorage.getItem('fc_view_mode_menus') || 'grid';
 
-    if (filterCatId) menus = menus.filter(m => m.categoryId === filterCatId);
+    if (filterCatId === -1) menus = menus.filter(m => m.flagged); else if (filterCatId) menus = menus.filter(m => m.categoryId === filterCatId);
     if (search) menus = menus.filter(m => m.name.includes(search));
     const sortMode = getMenuSortMode();
     menus = sortMenusList(menus, sortMode);
@@ -217,7 +217,7 @@ function renderMenus(container) {
       const gpLabel = _settings.calcMethod === 'markup' ? 'Cost' : 'Margin';
 
       if (viewMode === 'list') {
-        return `<div class="menu-list-row ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" data-mid="${m.id}" ${canDrag ? 'draggable="true"' : ''} style="position:relative; padding-left:45px;${canDrag ? 'cursor:grab' : ''}">
+        return `<div class="menu-list-row ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" data-mid="${m.id}" ${canDrag ? 'draggable="true"' : ''} style="position:relative; padding-left:45px;${m.flagged ? 'outline:2px solid #facc15;background:rgba(250,204,21,.08);' : ''}${canDrag ? 'cursor:grab' : ''}">
           <div style="position:absolute;left:14px;top:50%;transform:translateY(-50%)">
              <input type="checkbox" class="form-checkbox" id="mcb-${m.id}" ${selectedMenus.has(m.id) ? 'checked' : ''} onchange="toggleSelectMenu(${m.id},this.checked)" />
           </div>
@@ -249,7 +249,8 @@ function renderMenus(container) {
             </div>` : ''}
           </div>
           <div class="menu-list-actions">
-            <button class="btn btn-ghost btn-icon btn-sm" onclick="duplicateMenu(${m.id})" title="คัดลอก" style="color:var(--accent)">
+            <button class="btn btn-icon btn-ghost btn-sm" onclick="toggleMenuFlag(${m.id})" title="ไฮไลท์" style="color:${m.flagged ? '#facc15' : 'var(--text-faint)'}">${m.flagged ? '★' : '☆'}</button>
+          <button class="btn btn-ghost btn-icon btn-sm" onclick="duplicateMenu(${m.id})" title="คัดลอก" style="color:var(--accent)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
             <button class="btn btn-icon btn-ghost btn-sm" onclick="openMenuModal(${m.id})" title="${t('btn_edit')}">
@@ -262,11 +263,12 @@ function renderMenus(container) {
         </div>`;
       }
 
-      return `<div class="card ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" data-mid="${m.id}" ${canDrag ? 'draggable="true"' : ''} style="position:relative; transition: all 0.2s;${canDrag ? 'cursor:grab' : ''}" onmouseenter="this.style.transform='translateY(-3px)'" onmouseleave="this.style.transform=''">
+      return `<div class="card ${selectedMenus.has(m.id) ? 'selected-row' : ''}" id="mcard-${m.id}" data-mid="${m.id}" ${canDrag ? 'draggable="true"' : ''} style="position:relative; transition: all 0.2s;${m.flagged ? 'outline:2px solid #facc15;background:rgba(250,204,21,.08);' : ''}${canDrag ? 'cursor:grab' : ''}" onmouseenter="this.style.transform='translateY(-3px)'" onmouseleave="this.style.transform=''">
         <div style="position:absolute;top:14px;left:14px;z-index:10">
            <input type="checkbox" class="form-checkbox" id="mcb-${m.id}" ${selectedMenus.has(m.id) ? 'checked' : ''} onchange="toggleSelectMenu(${m.id},this.checked)" />
         </div>
         <div style="position:absolute;top:12px;right:12px;display:flex;gap:6px">
+          <button class="btn btn-icon btn-ghost btn-sm" onclick="toggleMenuFlag(${m.id})" title="ไฮไลท์" style="color:${m.flagged ? '#facc15' : 'var(--text-faint)'}">${m.flagged ? '★' : '☆'}</button>
           <button class="btn btn-icon btn-ghost btn-sm" onclick="duplicateMenu(${m.id})" title="คัดลอก" style="color:var(--accent)">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           </button>
@@ -349,6 +351,7 @@ function renderMenus(container) {
       </div>
       <div class="filter-tabs" style="margin-bottom:0;flex:1">
         <button class="filter-tab ${!filterCatId ? 'active' : ''}" onclick="menuFilterCat(0,this)">${t('menu_all')}</button>
+        <button class="filter-tab ${filterCatId === -1 ? 'active' : ''}" onclick="menuFilterCat(-1,this)">★ ไฮไลท์ (${DB.getAll('menus').filter(m => m.flagged).length})</button>
         ${cats.map(c => `<button class="filter-tab ${filterCatId === c.id ? 'active' : ''}" onclick="menuFilterCat(${c.id},this)">${c.icon} ${c.name}</button>`).join('')}
         <button class="btn btn-sm btn-ghost" style="padding:4px 12px;font-size:12px;margin-left:auto;border:1px dashed var(--border);color:var(--text-muted);white-space:nowrap" onclick="openTagManagerModal()">⚙️ จัดการ Tag</button>
       </div>
@@ -363,6 +366,7 @@ function renderMenus(container) {
     <div id="menuGrid" class="${viewMode === 'grid' ? 'grid-3' : 'list-container'}"></div>`;
 
   window.menuFilterCat = (cid, btn) => { filterCatId = _menuFilterCatId = cid; search = _menuSearch = ''; selectedMenus.clear(); document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); draw(); };
+  window.toggleMenuFlag = (id) => { const m = DB.getById('menus', id); if (m) { DB.update('menus', id, { flagged: !m.flagged }); Router.render(); } };
   window.menuSearch = (v) => { search = _menuSearch = v; draw(); };
   window.menuChangeSort = (v) => { localStorage.setItem('fc_sort_menus', v); draw(); };
 
