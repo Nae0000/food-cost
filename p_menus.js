@@ -148,6 +148,15 @@ function sortMenusList(list, mode) {
 }
 
 // Persist filter/search across re-renders (Firestore snapshots call Router.render())
+// Open the ingredient editor with a "back" button that returns to the caller
+window.openIngredientWithBack = function (ingId, label, backFn) {
+  const orig = Modal.close;
+  Modal.close = function () { Modal.close = orig; orig.call(Modal); if (backFn) setTimeout(backFn, 60); };
+  openIngredientModal(ingId);
+  const body = document.getElementById('modalBody');
+  if (body) body.insertAdjacentHTML('afterbegin', `<button type="button" class="btn btn-ghost btn-sm" style="margin-bottom:12px;border:1px solid var(--border)" onclick="Modal.close()">← กลับ${label || ''}</button>`);
+};
+
 let _menuFilterCatId = 0, _menuSearch = '';
 
 function renderMenus(container) {
@@ -527,10 +536,8 @@ window.openMenuModal = function (id = null) {
         const rec = DB.getById('recipes', parseInt(row.dataset.rid));
         if (!rec) return;
         if (window.getSelection) window.getSelection().removeAllRanges();
-        const mid = m.id, origClose = Modal.close;
-        // after the ingredient modal closes, come back to this menu
-        Modal.close = function () { Modal.close = origClose; origClose.call(Modal); setTimeout(() => openMenuModal(mid), 60); };
-        openIngredientModal(rec.ingredientId);
+        const mid = m.id;
+        openIngredientWithBack(rec.ingredientId, 'ไปแก้ไขเมนู', () => openMenuModal(mid));
       });
     }
     tbody.innerHTML = recipes.map(r => {

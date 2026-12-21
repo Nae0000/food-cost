@@ -245,6 +245,20 @@ function renderRecipes(container) {
     changeRecipeMenu(id); // trigger the actual change logic
   };
 
+  (function bindRecipeDbl() {
+    const host = document.getElementById('recipeRows');
+    if (!host || host._dblBound) return;
+    host._dblBound = true;
+    host.addEventListener('dblclick', e => {
+      if (e.target.closest('button, input, select')) return;
+      const row = e.target.closest('[data-rid]');
+      const rec = row && DB.getById('recipes', parseInt(row.dataset.rid));
+      if (!rec) return;
+      if (window.getSelection) window.getSelection().removeAllRanges();
+      const sid = _recipeMenuId;
+      openIngredientWithBack(rec.ingredientId, 'ไปหน้าสูตรอาหาร', () => { if (sid) { _recipeMenuId = sid; drawRows(); } });
+    });
+  })();
   window.toggleRecipeFlag = (rid) => { const r = DB.getById('recipes', rid); if (r) { DB.update('recipes', rid, { flagged: !r.flagged }); drawRows(); } };
   window.toggleMenuFlag2 = (mid) => { const m = DB.getById('menus', mid); if (m) { DB.update('menus', mid, { flagged: !m.flagged }); const sid = _recipeMenuId; Router.render(); setTimeout(() => setRecipeMenu(sid), 60); } };
   window.changeRecipeMenu = (v) => { _recipeMenuId = v ? parseInt(v) : null; drawRows(); };
