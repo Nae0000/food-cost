@@ -148,6 +148,12 @@ function sortMenusList(list, mode) {
 }
 
 // Persist filter/search across re-renders (Firestore snapshots call Router.render())
+// Grid/List view toggle (shared by menus & sets pages)
+window.toggleViewMode = window.toggleViewMode || ((page, mode) => {
+  localStorage.setItem(`fc_view_mode_${page}`, mode);
+  Router.render();
+});
+
 // Open the ingredient editor with a "back" button that returns to the caller
 window.openIngredientWithBack = function (ingId, label, backFn) {
   const orig = Modal.close;
