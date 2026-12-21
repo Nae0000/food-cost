@@ -10,7 +10,7 @@ window.setRecipeMenu = function (id) {
 };
 
 function renderRecipes(container) {
-  const menus = DB.getAll('menus'), cats = DB.getAll('categories'), ings = DB.getAll('ingredients');
+  const menus = DB.getAll('menus'), cats = getCatsSorted(), ings = DB.getAll('ingredients');
 
   function drawRows() {
     if (!_recipeMenuId) {

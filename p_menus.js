@@ -2,6 +2,63 @@
 // p_menus.js — Menu page (i18n + formatPrice + Tax)
 // ===================================================
 
+// ---- Tag (category) ordering: optional numeric `sortOrder`, others keep original order after ----
+function getCatsSorted() {
+  const all = DB.getAll('categories');
+  const idx = new Map(all.map((c, i) => [c.id, i]));
+  return all.slice().sort((a, b) => {
+    const sa = typeof a.sortOrder === 'number' ? a.sortOrder : Infinity;
+    const sb = typeof b.sortOrder === 'number' ? b.sortOrder : Infinity;
+    if (sa === sb) return idx.get(a.id) - idx.get(b.id);
+    return sa < sb ? -1 : 1;
+  });
+}
+
+(function bindTagDrag() {
+  if (window._tagDragBound) return;
+  window._tagDragBound = true;
+  let dragId = null;
+  const rowOf = el => (el && el.closest ? el.closest('[data-cid]') : null);
+  document.addEventListener('dragstart', e => {
+    const row = rowOf(e.target); if (!row) return;
+    dragId = parseInt(row.dataset.cid);
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', String(dragId)); } catch (_) {}
+    setTimeout(() => row.style.opacity = '0.4', 0);
+  });
+  document.addEventListener('dragend', () => {
+    dragId = null;
+    document.querySelectorAll('[data-cid]').forEach(x => { x.style.opacity = ''; x.style.outline = ''; });
+  });
+  document.addEventListener('dragover', e => {
+    if (dragId === null) return;
+    const row = rowOf(e.target); if (!row) return;
+    e.preventDefault();
+    document.querySelectorAll('[data-cid]').forEach(x => x.style.outline = '');
+    if (parseInt(row.dataset.cid) !== dragId) row.style.outline = '2px dashed var(--primary)';
+  });
+  document.addEventListener('drop', e => {
+    if (dragId === null) return;
+    const row = rowOf(e.target); if (!row) return;
+    e.preventDefault();
+    const from = dragId, to = parseInt(row.dataset.cid);
+    dragId = null;
+    if (from === to) return;
+    const before = getCatsSorted().map(c => c.id);
+    const fi = before.indexOf(from), ti0 = before.indexOf(to);
+    const order = before.filter(id => id !== from);
+    let ti = order.indexOf(to);
+    if (ti0 > fi) ti += 1;
+    order.splice(ti, 0, from);
+    order.forEach((id, i) => {
+      const c = DB.getById('categories', id);
+      if (c && c.sortOrder !== i) DB.update('categories', id, { sortOrder: i });
+    });
+    Router.render();
+    openTagManagerModal();
+  });
+})();
+
 // ---- Recipe ingredient ordering (drag & drop) ----
 // Uses an optional `sortOrder` field on recipe rows; rows without it keep insertion order (placed last).
 function sortRecipesList(list) {
@@ -132,7 +189,7 @@ function renderMenus(container) {
   };
 
   function draw() {
-    const cats = DB.getAll('categories');
+    const cats = getCatsSorted();
     let menus = DB.getAll('menus');
     const viewMode = localStorage.getItem('fc_view_mode_menus') || 'grid';
 
@@ -247,7 +304,7 @@ function renderMenus(container) {
     </div>`;
   }
 
-  const cats = DB.getAll('categories');
+  const cats = getCatsSorted();
   const viewMode = localStorage.getItem('fc_view_mode_menus') || 'grid';
 
   const viewToggleHtml = `
@@ -360,7 +417,7 @@ function renderMenus(container) {
 
   window.bulkChangeCat = () => {
     if (selectedMenus.size === 0) return;
-    const cats = DB.getAll('categories');
+    const cats = getCatsSorted();
     Modal.open({
       title: t('menu_bulk_cat_title').replace('{n}', selectedMenus.size),
       body: `<div class="form-group"><label class="form-label">${t('menu_category')}</label>
@@ -412,7 +469,7 @@ function renderMenus(container) {
 
 window.openMenuModal = function (id = null) {
   const m = id ? DB.getById('menus', id) : null;
-  const cats = DB.getAll('categories');
+  const cats = getCatsSorted();
   const ings = DB.getAll('ingredients');
   let cost = m ? DB.menuCost(m.id) : 0;
 
@@ -487,7 +544,7 @@ window.openMenuModal = function (id = null) {
 
   function drawSubMenuRows() {
     const allMenus = DB.getAll('menus');
-    const allCats = DB.getAll('categories');
+    const allCats = getCatsSorted();
     const body = document.getElementById('mSubMenuBody');
     if (!body) return;
     const setCost = calcSetCost();
@@ -945,13 +1002,14 @@ window.importAirregiCSV = function () {
 const CAT_COLORS = ['#f97316', '#0ea5e9', '#22c55e', '#8b5cf6', '#ef4444', '#f59e0b', '#ec4899', '#14b8a6'];
 
 window.openTagManagerModal = function() {
-  const cats = DB.getAll('categories');
+  const cats = getCatsSorted();
   const body = `
     <div class="list-container" style="max-height:60vh;overflow-y:auto;padding-right:8px;margin-top:12px;">
       ${cats.map(c => {
         const cnt = DB.getAll('menus').filter(m => m.categoryId === c.id).length;
-        return `<div class="category-list-row" style="position:relative;border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:8px;padding:12px;background:var(--bg)">
+        return `<div class="category-list-row" data-cid="${c.id}" draggable="true" title="ลากเพื่อจัดลำดับ" style="position:relative;border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:8px;padding:12px;background:var(--bg);cursor:grab">
           <div style="display:flex;align-items:center;gap:12px">
+            <span style="color:var(--text-faint);font-size:16px;user-select:none">⋮⋮</span>
             <div class="category-list-icon" style="background:${c.color}22;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:20px"><span>${c.icon}</span></div>
             <div style="flex:1">
               <div style="font-weight:700;font-size:15px">${c.name}</div>

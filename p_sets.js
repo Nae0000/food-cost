@@ -7,7 +7,7 @@ function renderSets(container) {
   function draw() {
     const sets = DB.getAll('sets');
     const menus = DB.getAll('menus');
-    const cats = DB.getAll('categories');
+    const cats = getCatsSorted();
     const viewMode = localStorage.getItem('fc_view_mode_sets') || 'grid';
 
     const gridEl = document.getElementById('setsGrid');
@@ -193,7 +193,7 @@ function renderSets(container) {
 window.openSetModal = function (id = null) {
   const s = id ? DB.getById('sets', id) : null;
   const menus = DB.getAll('menus');
-  const cats = DB.getAll('categories');
+  const cats = getCatsSorted();
   const linkedIds = s?.menuIds || [];
   const cost = linkedIds.reduce((sum, mid) => {
     const m = DB.getById('menus', mid);
